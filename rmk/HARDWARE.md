@@ -11,7 +11,8 @@ and RMK. GPIO names use Embassy's nRF52 spelling.
 - Switch wiring: one GPIO per switch, active low, internal pull-up
 - Power measurement: nRF VDDH
 - USB: enabled on the central
-- DCDC REG0 and REG1: enabled, matching the ZMK board configuration
+- DCDC REG0: enabled. The DCCH inductor is populated, matching the ZMK `&reg0` node
+- DCDC REG1: left in LDO mode. There is no REG1 inductor, so `DCDCEN` stays clear
 
 The `origin/r1` and r2 sources use the same direct-pin GPIOs and the same
 `GPIO_ACTIVE_LOW | GPIO_PULL_UP` flags. There is currently no source evidence

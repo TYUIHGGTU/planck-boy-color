@@ -1,8 +1,13 @@
+# REG1 (DCDCEN, 0x40000578) feeds the 1.3 V core through DEC4.
+# This board has no REG1 inductor, so the stage stays in LDO mode.
 config BOARD_ENABLE_DCDC
-    bool "Enable DCDC mode"
+    bool "Enable REG1 DCDC mode"
     select SOC_DCDC_NRF52X
-    default y
+    default n
+
+# REG0 (DCDCEN0, 0x40000580) steps VDDH down and has the DCCH inductor.
+# Zephyr 4.1 also enables it when &reg0 is okay in the devicetree.
 config BOARD_ENABLE_DCDC_HV
-    bool "Enable DCDC mode"
-    select SOC_DCDC_NRF52X
+    bool "Enable REG0 high-voltage DCDC mode"
+    select SOC_DCDC_NRF52X_HV
     default y

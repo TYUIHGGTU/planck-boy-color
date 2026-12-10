@@ -20,6 +20,8 @@
 
 r1 与 r2 共用矩阵、编码器、键图、电池输入和 flash 布局。仓库中的差异是 RGB PWM 通道顺序。
 
+电源只打开 REG0 高压 DCDC。REG1 保持 LDO，因为板上没有 REG1 的外部电感。
+
 - `hw-r1`：对应 `config/boards/arm/planck/revisions/r1`
 - `hw-r2`：对应 `config/boards/arm/planck/revisions/r2`，也是默认版本
 

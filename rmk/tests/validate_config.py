@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 import tomllib
 from pathlib import Path
@@ -64,6 +65,49 @@ RIGHT_MAIN = [
 def require(condition: bool, message: str) -> None:
     if not condition:
         raise AssertionError(message)
+
+
+def kconfig_block(text: str, name: str) -> str:
+    match = re.search(
+        rf"^config {name}\n(.*?)(?=^config |\Z)",
+        text,
+        flags=re.M | re.S,
+    )
+    require(match is not None, f"missing Kconfig symbol {name}")
+    return match.group(1)
+
+
+def selected_symbols(block: str) -> set[str]:
+    return set(re.findall(r"^\s*select\s+(\S+)", block, flags=re.M))
+
+
+def check_zmk_regulators() -> None:
+    board = ROOT.parent / "config" / "boards" / "arm" / "planck"
+    kconfig = (board / "Kconfig").read_text()
+    reg1 = kconfig_block(kconfig, "BOARD_ENABLE_DCDC")
+    reg0 = kconfig_block(kconfig, "BOARD_ENABLE_DCDC_HV")
+    require(selected_symbols(reg1) == {"SOC_DCDC_NRF52X"}, "REG1 Kconfig select changed")
+    require("default n" in reg1, "REG1 DCDC must stay off by default")
+    require(
+        selected_symbols(reg0) == {"SOC_DCDC_NRF52X_HV"},
+        "high-voltage DCDC must select SOC_DCDC_NRF52X_HV",
+    )
+    require("default y" in reg0, "REG0 DCDC must stay enabled by default")
+
+    dts = (board / "planck.dtsi").read_text()
+    require(
+        re.search(r"&reg0\s*\{[^}]*status\s*=\s*\"okay\"", dts, flags=re.S),
+        "REG0 devicetree node must be enabled",
+    )
+    require(
+        re.search(
+            r"&reg1\s*\{[^}]*regulator-initial-mode\s*=\s*<NRF5X_REG_MODE_LDO>",
+            dts,
+            flags=re.S,
+        ),
+        "REG1 devicetree node must stay in LDO mode",
+    )
+    require("NRF5X_REG_MODE_DCDC" not in dts, "devicetree must not request DCDC mode")
 
 
 def populated_pins(matrix: dict) -> list[str]:
@@ -136,6 +180,14 @@ def main() -> int:
         and peripheral["battery_adc_pin"] == "vddh",
         "both halves must use VDDH battery measurement",
     )
+    nrf = config["chip"]["nrf52840"]
+    require(nrf["dcdc_reg0"] is True, "REG0 high-voltage DCDC must stay enabled")
+    require(
+        nrf["dcdc_reg1"] is False,
+        "REG1 DCDC must stay off; the board has no REG1 inductor",
+    )
+    require(nrf["dcdc_reg0_voltage"] == "3V3", "REG0 output voltage changed")
+    check_zmk_regulators()
     require(config["storage"]["start_addr"] == 0xD4000, "storage start changed")
     require(config["storage"]["num_sectors"] == 32, "storage size changed")
 

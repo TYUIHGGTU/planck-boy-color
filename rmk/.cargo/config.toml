@@ -7,3 +7,6 @@ target = "thumbv7em-none-eabihf"
 
 [env]
 DEFMT_LOG = "info"
+# libclang 21 on GitHub-hosted runners parses CMSIS with the wrong resource
+# directory, so uint32_t is missing. Match alexmoon/nrf-sdc#128.
+BINDGEN_EXTRA_CLANG_ARGS = "-ffreestanding"

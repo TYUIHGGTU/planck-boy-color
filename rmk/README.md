@@ -20,7 +20,7 @@
 
 r1 与 r2 共用矩阵、编码器、键图、电池输入和 flash 布局。仓库中的差异是 RGB PWM 通道顺序。
 
-电源只打开 REG0 高压 DCDC。REG1 保持 LDO，因为板上没有 REG1 的外部电感。
+电源采用纯 LDO 模式（同时关闭 REG0 与 REG1 DCDC），因为当前版本 PCB 的 `0402 10 µH` 电感选型与开关环路走线（右手 `DCCH` 跨层 13.6 mm、双边 `DEC4` 16–34 mm）在开启 DCDC 时会导致供电轨掉压锁死。
 
 - `hw-r1`：对应 `config/boards/arm/planck/revisions/r1`
 - `hw-r2`：对应 `config/boards/arm/planck/revisions/r2`，也是默认版本

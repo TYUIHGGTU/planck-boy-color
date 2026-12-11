@@ -92,12 +92,12 @@ def check_zmk_regulators() -> None:
         selected_symbols(reg0) == {"SOC_DCDC_NRF52X_HV"},
         "high-voltage DCDC must select SOC_DCDC_NRF52X_HV",
     )
-    require("default y" in reg0, "REG0 DCDC must stay enabled by default")
+    require("default n" in reg0, "REG0 DCDC must stay off by default (LDO mode)")
 
     dts = (board / "planck.dtsi").read_text()
     require(
-        re.search(r"&reg0\s*\{[^}]*status\s*=\s*\"okay\"", dts, flags=re.S),
-        "REG0 devicetree node must be enabled",
+        re.search(r"&reg0\s*\{[^}]*status\s*=\s*\"disabled\"", dts, flags=re.S),
+        "REG0 devicetree node must stay disabled (LDO mode)",
     )
     require(
         re.search(
@@ -181,10 +181,10 @@ def main() -> int:
         "both halves must use VDDH battery measurement",
     )
     nrf = config["chip"]["nrf52840"]
-    require(nrf["dcdc_reg0"] is True, "REG0 high-voltage DCDC must stay enabled")
+    require(nrf["dcdc_reg0"] is False, "REG0 high-voltage DCDC must stay off (LDO mode)")
     require(
         nrf["dcdc_reg1"] is False,
-        "REG1 DCDC must stay off; the board has no REG1 inductor",
+        "REG1 DCDC must stay off (LDO mode)",
     )
     require(nrf["dcdc_reg0_voltage"] == "3V3", "REG0 output voltage changed")
     check_zmk_regulators()
